@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user typing statistics summary and saved UI preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the account menu and admin leaderboard.",
+          "maxLength": 100
+        },
+        "bestNetWpm": {
+          "type": "number",
+          "description": "Highest achieved Net WPM across completed tests."
+        },
+        "totalTests": {
+          "type": "number",
+          "description": "Total number of completed typing tests."
+        },
+        "preferredTheme": {
+          "type": "string",
+          "description": "Preferred visual theme.",
+          "enum": ["dark", "light"]
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether subtle mechanical typing sound effects are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "bestNetWpm",
+        "totalTests",
+        "preferredTheme",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Immutable completed typing test record stored under a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who completed the test.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "Practice mode used for the test.",
+          "enum": ["easy", "quotes", "symbols", "code", "custom"]
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Selected test duration in seconds.",
+          "enum": [60, 90, 120, 150, 180, 300]
+        },
+        "elapsedSeconds": {
+          "type": "number",
+          "description": "Actual elapsed typing time in seconds."
+        },
+        "netWpm": {
+          "type": "number",
+          "description": "Net words per minute."
+        },
+        "grossWpm": {
+          "type": "number",
+          "description": "Gross words per minute based on entered character keystrokes."
+        },
+        "cpm": {
+          "type": "number",
+          "description": "Correct characters per minute."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage (0 to 100)."
+        },
+        "correctChars": {
+          "type": "number",
+          "description": "Final count of correctly matched characters."
+        },
+        "incorrectChars": {
+          "type": "number",
+          "description": "Final count of currently incorrect characters."
+        },
+        "totalKeystrokes": {
+          "type": "number",
+          "description": "Total printable entries and Backspace actions recorded."
+        },
+        "totalErrors": {
+          "type": "number",
+          "description": "Total character errors recorded during the test."
+        },
+        "rating": {
+          "type": "string",
+          "description": "Performance tier derived from Net WPM.",
+          "enum": ["Beginner", "Intermediate", "Fast", "Pro"]
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the test was completed."
+        }
+      },
+      "required": [
+        "ownerId",
+        "mode",
+        "durationSeconds",
+        "elapsedSeconds",
+        "netWpm",
+        "grossWpm",
+        "cpm",
+        "accuracy",
+        "correctChars",
+        "incorrectChars",
+        "totalKeystrokes",
+        "totalErrors",
+        "rating",
+        "completedAt"
+      ]
+    },
+    "CustomText": {
+      "title": "CustomText",
+      "description": "User-provided custom practice text stored safely as plain text.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain-text practice content (never interpreted as HTML).",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the custom text was saved."
+        }
+      },
+      "required": ["ownerId", "content", "updatedAt"]
+    },
+    "PracticePassage": {
+      "title": "PracticePassage",
+      "description": "Admin-managed typing practice passage served to active practice modes.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Target practice mode for the passage.",
+          "enum": ["easy", "quotes", "symbols", "code"]
+        },
+        "label": {
+          "type": "string",
+          "description": "Short label or programming language name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain-text passage content preserved verbatim.",
+          "minLength": 10,
+          "maxLength": 5000
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the passage is visible in public practice rotations."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created the passage.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the passage was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the passage was last updated."
+        }
+      },
+      "required": [
+        "mode",
+        "label",
+        "content",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminEntry": {
+      "title": "AdminEntry",
+      "description": "Trusted marker document designating additional administrators.",
+      "type": "object",
+      "properties": {
+        "addedBy": {
+          "type": "string",
+          "description": "Identifier of who provisioned the admin entry.",
+          "maxLength": 128
+        }
+      },
+      "required": ["addedBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile document storing personal best score, test count, and preferences. Readable/listable by admins."
+    },
+    "/users/{userId}/results/{resultId}": {
+      "schema": { "$ref": "#/entities/TestResult" },
+      "description": "Immutable completed typing test history records scoped to owner and manageable by admins."
+    },
+    "/users/{userId}/customTexts/{textId}": {
+      "schema": { "$ref": "#/entities/CustomText" },
+      "description": "Saved custom plain-text practice passages scoped strictly to the owning user."
+    },
+    "/passages/{passageId}": {
+      "schema": { "$ref": "#/entities/PracticePassage" },
+      "description": "Admin-managed typing practice passages. Active entries are publicly readable; writes require admin role."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminEntry" },
+      "description": "Server-managed administrator role records. Client writes are strictly denied."
+    }
+  }
+}

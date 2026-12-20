@@ -1,0 +1,6 @@
+{
+  "name": "TypeFlow — Typing Speed Test",
+  "description": "Precision typing speed test with timed sessions, five practice modes, real-time WPM and accuracy analytics, mechanical audio feedback, and cloud-synced history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

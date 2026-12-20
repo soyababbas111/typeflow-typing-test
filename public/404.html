@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting — TypeFlow</title>
+    <meta name="robots" content="noindex" />
+    <script>
+      (function () {
+        var l = window.location;
+        var isGithubIo = /\.github\.io$/i.test(l.hostname);
+        var segments = l.pathname.split('/').filter(Boolean);
+        var candidateBase = isGithubIo && segments.length > 0 ? '/' + segments[0] + '/' : '/';
+        var targetPath = l.pathname === candidateBase ? '/' : candidateBase;
+        var key = 'tf_gh_404_guard';
+
+        try {
+          if (sessionStorage.getItem(key) === targetPath) {
+            sessionStorage.removeItem(key);
+            if (targetPath !== '/') {
+              l.replace(l.protocol + '//' + l.host + '/' + l.search + l.hash);
+            }
+            return;
+          }
+          sessionStorage.setItem(key, targetPath);
+        } catch (e) {
+          // Proceed without sessionStorage guard if blocked
+        }
+
+        l.replace(l.protocol + '//' + l.host + targetPath + l.search + l.hash);
+      })();
+    </script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #0b111b;
+        color: #f1f5f9;
+        padding: 24px;
+        text-align: center;
+      }
+      a {
+        color: #60a5fa;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Redirecting to <a href="./">TypeFlow</a>…</p>
+  </body>
+</html>

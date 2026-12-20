@@ -1,0 +1,360 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly allowed below.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global hardened helper primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'soyabtaoru122105@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (no existing()/diff() inside these helpers)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'bestNetWpm',
+          'totalTests',
+          'preferredTheme',
+          'soundEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'bestNetWpm',
+          'totalTests',
+          'preferredTheme',
+          'soundEnabled',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.bestNetWpm is number
+        && data.bestNetWpm >= 0
+        && data.bestNetWpm <= 400
+        && data.totalTests is number
+        && data.totalTests >= 0
+        && data.totalTests <= 1000000
+        && data.preferredTheme is string
+        && (data.preferredTheme == 'dark' || data.preferredTheme == 'light')
+        && data.soundEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTestResult(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'mode',
+          'durationSeconds',
+          'elapsedSeconds',
+          'netWpm',
+          'grossWpm',
+          'cpm',
+          'accuracy',
+          'correctChars',
+          'incorrectChars',
+          'totalKeystrokes',
+          'totalErrors',
+          'rating',
+          'completedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'mode',
+          'durationSeconds',
+          'elapsedSeconds',
+          'netWpm',
+          'grossWpm',
+          'cpm',
+          'accuracy',
+          'correctChars',
+          'incorrectChars',
+          'totalKeystrokes',
+          'totalErrors',
+          'rating',
+          'completedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.mode is string
+        && (data.mode == 'easy'
+          || data.mode == 'quotes'
+          || data.mode == 'symbols'
+          || data.mode == 'code'
+          || data.mode == 'custom')
+        && data.durationSeconds is number
+        && (data.durationSeconds == 60
+          || data.durationSeconds == 90
+          || data.durationSeconds == 120
+          || data.durationSeconds == 150
+          || data.durationSeconds == 180
+          || data.durationSeconds == 300)
+        && data.elapsedSeconds is number
+        && data.elapsedSeconds >= 0
+        && data.elapsedSeconds <= 300
+        && data.netWpm is number
+        && data.netWpm >= 0
+        && data.netWpm <= 400
+        && data.grossWpm is number
+        && data.grossWpm >= 0
+        && data.grossWpm <= 500
+        && data.cpm is number
+        && data.cpm >= 0
+        && data.cpm <= 2500
+        && data.accuracy is number
+        && data.accuracy >= 0
+        && data.accuracy <= 100
+        && data.correctChars is number
+        && data.correctChars >= 0
+        && data.correctChars <= 50000
+        && data.incorrectChars is number
+        && data.incorrectChars >= 0
+        && data.incorrectChars <= 50000
+        && data.totalKeystrokes is number
+        && data.totalKeystrokes >= 0
+        && data.totalKeystrokes <= 200000
+        && data.totalErrors is number
+        && data.totalErrors >= 0
+        && data.totalErrors <= 50000
+        && data.rating is string
+        && (data.rating == 'Beginner'
+          || data.rating == 'Intermediate'
+          || data.rating == 'Fast'
+          || data.rating == 'Pro')
+        && data.completedAt is timestamp;
+    }
+
+    function isValidCustomText(data, userId) {
+      return data.keys().hasAll(['ownerId', 'content', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'content', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 10000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPracticePassage(data) {
+      return data.keys().hasAll([
+          'mode',
+          'label',
+          'content',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'mode',
+          'label',
+          'content',
+          'active',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.mode is string
+        && (data.mode == 'easy'
+          || data.mode == 'quotes'
+          || data.mode == 'symbols'
+          || data.mode == 'code')
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 60
+        && data.content is string
+        && data.content.size() >= 10
+        && data.content.size() <= 5000
+        && data.active is bool
+        && data.createdBy is string
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{adminId} — Trusted administrator marker docs (read-only on client)
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isVerifiedOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /passages/{passageId} — Admin-managed typing practice passages
+    // -------------------------------------------------------------------------
+    match /passages/{passageId} {
+      allow get: if isValidId(passageId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(passageId)
+        && isValidPracticePassage(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(passageId)
+        && isValidPracticePassage(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['mode', 'label', 'content', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(passageId);
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — Private profile & summary document
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isVerifiedOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin override: reset stats or adjust display name
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['bestNetWpm', 'totalTests', 'displayName', 'updatedAt']))
+          // Owner actions
+          || (isVerifiedOwner(userId) && (
+            // Action: record completed test summary (monotonic progression)
+            (incoming().bestNetWpm >= existing().bestNetWpm
+              && incoming().totalTests == existing().totalTests + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['bestNetWpm', 'totalTests', 'updatedAt']))
+            // Action: update UI preferences
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['preferredTheme', 'soundEnabled', 'updatedAt']))
+            // Action: update display name
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+            // Action: reset personal best when clearing history
+            || (incoming().bestNetWpm == 0
+              && incoming().totalTests == 0
+              && incoming().diff(existing()).affectedKeys().hasOnly(['bestNetWpm', 'totalTests', 'updatedAt']))
+          ))
+        );
+
+      allow delete: if false;
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/results/{resultId} — Immutable typing test history
+      // -----------------------------------------------------------------------
+      match /results/{resultId} {
+        allow get: if isValidId(userId)
+          && isValidId(resultId)
+          && ((isVerifiedOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+
+        allow list: if (isVerifiedOwner(userId) && existing().ownerId == request.auth.uid)
+          || isAdmin();
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(resultId)
+          && isValidTestResult(incoming(), userId)
+          && incoming().completedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(resultId)
+          && ((isVerifiedOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+      }
+
+      // -----------------------------------------------------------------------
+      // /users/{userId}/customTexts/{textId} — Saved custom plain text passages
+      // -----------------------------------------------------------------------
+      match /customTexts/{textId} {
+        allow get: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(textId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if false;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(textId)
+          && isValidCustomText(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(textId)
+          && isValidCustomText(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']);
+
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(textId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}
