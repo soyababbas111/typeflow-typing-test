@@ -718,11 +718,30 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (err) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user') {
-        // User intentionally closed popup; stay quiet
+      console.error('Google sign-in error:', err);
+      const code = (err as { code?: string })?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        // User closed popup or opened another one; stay quiet
       } else if (code === 'auth/popup-blocked') {
-        setAuthNotice('Sign-in popup was blocked by the browser. Please allow popups and try again.');
+        setAuthNotice(
+          'Sign-in popup was blocked by the browser. Please allow popups for this site and try again.',
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthNotice(
+          `Domain "${host}" is not authorized in Firebase yet. Add "${host}" in Firebase Console → arctic-pod-1m2sj → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthNotice(
+          'Google Sign-In is disabled in Firebase. Enable Google under Firebase Console → Authentication → Sign-in method.',
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthNotice(
+          'Network error during sign-in. Check your internet connection or disable any ad-blocker/shield blocking Google Auth.',
+        );
+      } else if (code) {
+        setAuthNotice(`Could not sign in with Google (${code}). Please try again.`);
       } else {
         setAuthNotice('Could not sign in with Google right now. Please try again.');
       }
